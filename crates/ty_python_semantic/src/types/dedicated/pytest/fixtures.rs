@@ -86,6 +86,15 @@ pub(crate) fn fixture_parameter_type<'db>(
     db: &'db dyn Db,
     parameter: Definition<'db>,
 ) -> Option<Type<'db>> {
+    fixture_for_parameter(db, parameter).map(|(_, ty)| ty)
+}
+
+/// Returns the requested fixture name and value type, or `None` if inference is disabled
+/// or no fixture matches.
+pub(super) fn fixture_for_parameter<'db>(
+    db: &'db dyn Db,
+    parameter: Definition<'db>,
+) -> Option<(&'db Name, Type<'db>)> {
     if !db
         .analysis_settings(parameter.file(db))
         .pytest_fixture_inference
@@ -94,12 +103,10 @@ pub(crate) fn fixture_parameter_type<'db>(
     }
 
     let bindings = fixture_bindings_for_parameter(db, parameter);
-    if bindings.is_empty() {
-        return None;
-    }
-
+    // All matching exposures share the requested name.
+    let name = bindings.first()?.exposures().first()?.name();
     let env = ProgramEnvironment::from_definition(parameter);
-    Some(UnionType::from_elements(
+    let ty = UnionType::from_elements(
         db,
         &env,
         bindings.iter().map(|binding| {
@@ -112,7 +119,8 @@ pub(crate) fn fixture_parameter_type<'db>(
                 value
             }
         }),
-    ))
+    );
+    Some((name, ty))
 }
 
 /// Returns the value type provided by the function beneath the fixture decorator.

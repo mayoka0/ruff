@@ -1803,7 +1803,8 @@ pub struct AnalysisOptions {
     /// Whether ty should infer parameter types from pytest fixtures.
     ///
     /// This applies to both test functions and fixtures that request other fixtures.
-    /// Disabling it leaves explicit annotations and Go to Definition for fixtures unchanged.
+    /// Disabling it also skips the `pytest-fixture-type-mismatch` check.
+    /// Explicit annotations and Go to Definition for fixtures are unaffected.
     #[option(
         default = "true",
         value_type = "bool",
