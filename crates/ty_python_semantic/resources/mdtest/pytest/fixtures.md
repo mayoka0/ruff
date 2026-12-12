@@ -54,6 +54,44 @@ def test_user(username, greeting):
     reveal_type(greeting)  # revealed: LiteralString
 ```
 
+## Disabling fixture inference
+
+```toml
+[environment]
+python-version = "3.13"
+python = "/.venv"
+
+[analysis]
+pytest-fixture-inference = false
+```
+
+`/.venv/<path-to-site-packages>/_pytest/fixtures.pyi`:
+
+```pyi
+def fixture[F](func: F) -> F: ...
+```
+
+`test_user.py`:
+
+```py
+from _pytest.fixtures import fixture
+
+@fixture
+def username() -> str:
+    return "Ada"
+
+@fixture
+def greeting(username):
+    reveal_type(username)  # revealed: Unknown
+    return f"Hello, {username}"
+
+def test_user(username):
+    reveal_type(username)  # revealed: Unknown
+
+def test_annotated(username: int):
+    reveal_type(username)  # revealed: int
+```
+
 ## Decorated async fixtures
 
 A decorator can replace a fixture with an async function or a synchronous function that returns a
